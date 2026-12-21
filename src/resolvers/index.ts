@@ -17,7 +17,6 @@ import type {
 } from '../shared/types';
 import {
   getAllSettings,
-  insertAttemptOnce,
   listAttempts,
   listFeedbackSummaries,
   listTelemetryEvents,
@@ -28,6 +27,7 @@ import {
   type FeedbackTargetKind,
 } from '../services/db';
 import { hashActor, logEvent } from '../services/logger';
+import { recordAttempt } from '../services/attempts';
 import { clearDemo, loadDemo } from '../services/demo';
 import { draftDrillFromIncident, saveCustomScenario } from '../services/drafting';
 import { findConfluencePage } from '../services/confluence';
@@ -46,7 +46,22 @@ import {
   listRecentIncidentIssues,
 } from '../services/jira';
 
-const resolver = new Resolver();
+// Every UI resolver needs a signed-in Atlassian user. Forge sets context.accountId
+// from the verified invocation principal. Wrapping define() fails closed for every
+// resolver, including ones added later, before any database, Jira or Confluence call.
+const forgeResolver = new Resolver();
+const resolver = {
+  define(name: string, handler: (args: any) => unknown): void {
+    forgeResolver.define(name, async (args: any) => {
+      const accountId = args?.context?.accountId;
+      if (typeof accountId !== 'string' || !accountId.trim()) {
+        throw new Error('Sign in to use FireDrill.');
+      }
+      return handler(args);
+    });
+  },
+  getDefinitions: () => forgeResolver.getDefinitions(),
+};
 
 const ATTEMPT_KEY_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const PROJECT_KEY_RE = /^[A-Z][A-Z0-9_]*$/i;
@@ -82,6 +97,7 @@ async function deriveAttemptId(
     .join('')
     .slice(0, 36);
 }
+
 
 function replay(drill: DrillScenario, state: PlayState, next?: string): PlayState {
   if (!Array.isArray(state?.path) || state.path.length + (next === undefined ? 0 : 1) > 100 ||
@@ -228,11 +244,12 @@ resolver.define('finishAttempt', async ({ payload, context }): Promise<Debrief> 
   // a stored preview would count its reviewer as drilled on Readiness. Store published plays only.
   // A draft may have been published in a different tab during the preview.
   // This flag can only suppress a write, never authorize one.
-  if (drill.status === 'published' && preview !== true) await insertAttemptOnce(attempt);
-
-  const skippedKnowledge = skippedGuidance(drill, replayed);
-
-  const responders = await getRespondersForService(drill.serviceName, {
+  // The write (rate check, insert, retention prune) and the contacts lookup are independent:
+  // run them together so the debrief waits for the slower one, not for both in turn.
+  const store = drill.status === 'published' && preview !== true
+    ? recordAttempt(attempt)
+    : Promise.resolve(null);
+  const lookup = getRespondersForService(drill.serviceName, {
     allowGraph: true,
     cloudId: context.cloudId,
   }).catch(() => {
@@ -240,6 +257,10 @@ resolver.define('finishAttempt', async ({ payload, context }): Promise<Debrief> 
     console.warn('FireDrill: incident contacts unavailable for the drill results.');
     return null;
   });
+  const [, responders] = await Promise.all([store, lookup]);
+
+  const skippedKnowledge = skippedGuidance(drill, replayed);
+
   const whoToAsk = (responders ?? [])
     .filter(r => r.isDemo === sampleSource(drill))
     .map((r) => r.displayName)
