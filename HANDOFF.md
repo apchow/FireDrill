@@ -70,6 +70,7 @@ Session usage percentages are unavailable (desktop app).
 ## 10. Commit log (auto-updated on every push to main; newest first)
 Don't edit between the markers by hand; the handoff bot rewrites it. Last run: tests passed (Tests  508 passed (508)).
 <!-- HANDOFF-BOT:START -->
+- `db6533e` · 01 Jan, 08:13 pm IST · Codebuff · fix(security): patch 12 transitive npm audit advisories (domutils, glob, minimatch, parse5) · 1 file(s): `package-lock.json`
 - `1caeead` · 01 Jan, 08:05 pm IST · Codebuff · fix(security): escape backslashes in build-manifest.mjs and redact local paths · 3 file(s): `pentest/REPORT.md`, `pentest/ROUND3-ATTACKS.md`, `scripts/build-manifest.mjs`
 - `c0d9c6f` · 21 Dec, 05:48 am IST · Claude · fix(detect): remove the exponential rm-flag regex (CodeQL alerts 2, 5, 8) · 4 file(s): `src/shared`, `test/shared`
 - `8d5d79a` · 21 Dec, 05:45 am IST · Claude · docs(pentest): record CodeQL ReDoS finding and the red-commit slip in the Round 7 report · 1 file(s): `pentest/ROUND7-VERIFICATION.md`
@@ -109,5 +110,4 @@ Don't edit between the markers by hand; the handoff bot rewrites it. Last run: t
 - `7505e3c` · 18 Dec, 12:56 am IST · Pratun · FD-008: add Prateek N (@N_Prateek) Devpost handle · 1 file(s): `docs/DEVPOST.md`
 - `500c0bb` · 18 Dec, 12:42 am IST · Pratun · FD-007: complete clean-site Judge production v3.1.0 install-link verification · 3 file(s): `HANDOFF.md`, `docs/DEVPOST.md`, `docs/STATUS.md`
 - `b60cc39` · 18 Dec, 12:31 am IST · Pratun · FD-055: refresh live issue-panel listing screenshots on Judge production v3.1.0 · 2 file(s): `docs/listing`
-- `d0fa9ea` · 17 Dec, 11:49 pm IST · Pratun · FD-007: verify Judge production v3.1.0 and Distribution links live · 2 file(s): `HANDOFF.md`, `docs/STATUS.md`
 <!-- HANDOFF-BOT:END -->
